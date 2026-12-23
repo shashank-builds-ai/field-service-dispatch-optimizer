@@ -15,6 +15,7 @@ from .models import (
     Job, Location, ObjectiveWeights, Plan, Priority, Route, ScheduledJob,
     Technician, UnassignedJob, UnassignedReason,
 )
+from .routesheet import clock, route_sheet_csv, route_sheet_markdown
 from .synthetic import SyntheticDay, extra_technician, generate_day
 
 __version__ = "0.1.0"
@@ -22,9 +23,11 @@ __version__ = "0.1.0"
 __all__ = [
     "DispatchOptimizer", "Job", "Location", "ObjectiveWeights", "Plan",
     "Priority", "Route", "ScheduledJob", "SyntheticDay", "Technician",
-    "UnassignedJob", "UnassignedReason", "diagnose_unassigned", "evaluate",
+    "UnassignedJob", "UnassignedReason", "clock", "diagnose_unassigned",
+    "evaluate",
     "extra_technician", "generate_day", "is_statically_feasible",
-    "nearest_technician_baseline", "parts_feasible", "simulate_route",
+    "nearest_technician_baseline", "parts_feasible", "route_sheet_csv",
+    "route_sheet_markdown", "simulate_route",
     "static_blockers", "travel_minutes", "what_if_add_technician",
     "__version__",
 ]

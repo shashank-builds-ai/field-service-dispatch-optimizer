@@ -87,7 +87,7 @@ field-dispatch demo                     # plan one synthetic day (JSON)
 field-dispatch demo --what-if           # + price an extra on-call technician
 field-dispatch evaluate --days 20       # optimizer vs baseline
 field-dispatch plan examples/sample_day.json
-pytest                                  # 60 tests
+pytest                                  # 68 tests
 ```
 
 Python API:
@@ -106,6 +106,29 @@ print(what_if_add_technician(day.jobs, day.technicians, extra_technician())["del
 Input JSON for `plan` is `{"jobs": [...], "technicians": [...]}` — see
 `examples/sample_day.json`. Times are minutes after midnight; locations are
 planar kilometres.
+
+## Route sheets
+
+JSON is for systems; a dispatcher briefing a crew needs one page per
+technician. `--format routesheet` renders the plan as Markdown —
+jobs in visit order with clock times, the customer window next to the
+planned start so lateness is visible at a glance, travel/wait between
+stops, route totals, and an unassigned section with blocking reasons
+so nothing silently falls off the day. `--format csv` emits one row
+per scheduled job (plus unassigned rows) for spreadsheet/BI import.
+Both are pure renderings of the plan — no re-optimisation — so a
+route sheet can never disagree with the plan it came from.
+
+```bash
+field-dispatch demo --seed 7 --jobs 24 --technicians 5 --format routesheet
+field-dispatch plan examples/sample_day.json --format csv
+```
+
+```python
+from field_dispatch import DispatchOptimizer, route_sheet_markdown
+plan = DispatchOptimizer().plan(jobs, technicians)
+print(route_sheet_markdown(plan, jobs, technicians))
+```
 
 ## Design choices
 
@@ -135,8 +158,9 @@ src/field_dispatch/
   engine.py      feasibility, route simulation, optimizer, baseline, what-if
   synthetic.py   seeded synthetic day generator (labelled synthetic)
   evaluation.py  optimizer vs baseline over synthetic days
-  cli.py         field-dispatch demo|evaluate|plan (JSON)
-tests/           60 tests: models/feasibility, optimizer, synthetic/eval/CLI
+  routesheet.py  per-technician route sheets (Markdown + CSV)
+  cli.py         field-dispatch demo|evaluate|plan (JSON/routesheet/CSV)
+tests/           68 tests: models/feasibility, optimizer, synthetic/eval/CLI, route sheets
 examples/        sample_day.json
 ```
 

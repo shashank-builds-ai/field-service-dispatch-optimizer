@@ -1,4 +1,8 @@
-"""Command-line interface: ``field-dispatch demo|evaluate|plan`` (JSON out)."""
+"""Command-line interface: ``field-dispatch demo|evaluate|plan``.
+
+JSON out by default; ``--format routesheet|csv`` renders the human
+route sheets a dispatcher briefs from.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +14,7 @@ from pathlib import Path
 from .engine import DispatchOptimizer, nearest_technician_baseline, what_if_add_technician
 from .evaluation import evaluate
 from .models import Job, Technician
+from .routesheet import route_sheet_csv, route_sheet_markdown
 from .synthetic import extra_technician, generate_day
 
 
@@ -20,6 +25,12 @@ def _emit(payload: dict) -> None:
 def _cmd_demo(args: argparse.Namespace) -> int:
     day = generate_day(seed=args.seed, n_jobs=args.jobs, n_technicians=args.technicians)
     plan = DispatchOptimizer().plan(day.jobs, day.technicians)
+    if args.format == "routesheet":
+        print(route_sheet_markdown(plan, day.jobs, day.technicians))
+        return 0
+    if args.format == "csv":
+        print(route_sheet_csv(plan, day.jobs, day.technicians), end="")
+        return 0
     baseline = nearest_technician_baseline(day.jobs, day.technicians)
     payload = {
         "synthetic": True,
@@ -46,6 +57,12 @@ def _cmd_plan(args: argparse.Namespace) -> int:
     jobs = [Job.from_dict(j) for j in data["jobs"]]
     techs = [Technician.from_dict(t) for t in data["technicians"]]
     plan = DispatchOptimizer().plan(jobs, techs)
+    if args.format == "routesheet":
+        print(route_sheet_markdown(plan, jobs, techs))
+        return 0
+    if args.format == "csv":
+        print(route_sheet_csv(plan, jobs, techs), end="")
+        return 0
     payload = {"synthetic": bool(data.get("synthetic", False)), "plan": plan.to_dict()}
     if args.what_if:
         payload["what_if_add_technician"] = what_if_add_technician(
@@ -66,6 +83,8 @@ def build_parser() -> argparse.ArgumentParser:
     demo.add_argument("--technicians", type=int, default=5)
     demo.add_argument("--what-if", action="store_true",
                       help="also price adding one on-call technician")
+    demo.add_argument("--format", choices=("json", "routesheet", "csv"),
+                      default="json")
     demo.set_defaults(func=_cmd_demo)
 
     ev = sub.add_parser("evaluate", help="optimiser vs baseline over synthetic days")
@@ -77,6 +96,8 @@ def build_parser() -> argparse.ArgumentParser:
     plan = sub.add_parser("plan", help="plan a day from a JSON input file")
     plan.add_argument("input", help="JSON with 'jobs' and 'technicians' arrays")
     plan.add_argument("--what-if", action="store_true")
+    plan.add_argument("--format", choices=("json", "routesheet", "csv"),
+                      default="json")
     plan.set_defaults(func=_cmd_plan)
     return parser
 
